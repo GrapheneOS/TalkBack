@@ -173,7 +173,7 @@
             android:excludeFromRecents="true"
             android:theme="@style/DialogStyle"
             android:launchMode="singleInstance"
-            android:exported="true" >
+            android:exported="false" >
         </activity>
 
         <!-- Custom Label Manager - Summary Activity -->
@@ -234,7 +234,7 @@
         <provider
             android:name="com.google.android.accessibility.talkback.labeling.LabelProvider"
             android:authorities="${applicationId}.providers.LabelProvider"
-            android:exported="true"
+            android:exported="false"
             android:directBootAware="true" />
 
         <provider

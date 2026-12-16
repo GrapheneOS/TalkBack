@@ -17,6 +17,7 @@
 package com.google.android.accessibility.talkback.labeling;
 
 import static androidx.core.content.ContextCompat.RECEIVER_EXPORTED;
+import static androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -69,7 +70,7 @@ public class CustomLabelManager extends TalkBackLabelManager {
   public static final String EXTRA_STRING_ARRAY_PACKAGES = "EXTRA_STRING_ARRAY_PACKAGES";
 
   @VisibleForTesting
-  static final String AUTHORITY = BuildConfig.LIBRARY_PACKAGE_NAME + ".providers.LabelProvider";
+  static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".providers.LabelProvider";
 
   /**
    * The substring separating a label's package and view ID name in a fully-qualified resource
@@ -210,7 +211,7 @@ public class CustomLabelManager extends TalkBackLabelManager {
     packageManager = context.getPackageManager();
     client = new LabelProviderClient(context, AUTHORITY);
     ContextCompat.registerReceiver(
-        this.context, refreshReceiver, REFRESH_INTENT_FILTER, RECEIVER_EXPORTED);
+        this.context, refreshReceiver, REFRESH_INTENT_FILTER, RECEIVER_NOT_EXPORTED);
     ContextCompat.registerReceiver(
         this.context,
         localeChangedReceiver,
@@ -685,6 +686,7 @@ public class CustomLabelManager extends TalkBackLabelManager {
 
   private void sendCacheRefreshIntent(String... packageNames) {
     final Intent refreshIntent = new Intent(ACTION_REFRESH_LABEL_CACHE);
+    refreshIntent.setPackage(context.getPackageName());
     refreshIntent.putExtra(EXTRA_STRING_ARRAY_PACKAGES, packageNames);
     context.sendBroadcast(refreshIntent);
   }
