@@ -217,7 +217,9 @@ public class LabelDialogManager {
         new TextWatcher() {
           @Override
           public void afterTextChanged(Editable text) {
-            setButtonEnabled(DialogInterface.BUTTON_POSITIVE, !TextUtils.isEmpty(text));
+            setButtonEnabled(
+                DialogInterface.BUTTON_POSITIVE,
+                text != null && !TextUtils.isEmpty(text.toString().trim()));
           }
 
           @Override
@@ -291,7 +293,7 @@ public class LabelDialogManager {
       if (editField == null || editField.getText() == null) {
         return null;
       }
-      return editField.getText().toString();
+      return editField.getText().toString().trim();
     }
   }
 
