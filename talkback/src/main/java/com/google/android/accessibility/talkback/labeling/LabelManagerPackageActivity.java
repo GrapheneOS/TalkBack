@@ -55,6 +55,8 @@ public class LabelManagerPackageActivity extends BasePreferencesActivity {
   private LabelProviderClient labelProviderClient;
   private String packageName;
   private ListView labelList;
+  private boolean shouldShutdownClient;
+  private int runningTasks;
 
   @Override
   public void onCreate(Bundle savedInstanceState) {
@@ -95,14 +97,34 @@ public class LabelManagerPackageActivity extends BasePreferencesActivity {
   protected void onResume() {
     super.onResume();
 
-    new UpdateLabelsTask().execute();
+    startUpdateLabelsTask();
   }
 
   @Override
   protected void onDestroy() {
     super.onDestroy();
 
-    labelProviderClient.shutdown();
+    shouldShutdownClient = true;
+    maybeShutdownClient();
+  }
+
+  private void startUpdateLabelsTask() {
+    if (shouldShutdownClient || isFinishing() || isDestroyed()) {
+      return;
+    }
+    runningTasks++;
+    new UpdateLabelsTask().execute();
+  }
+
+  private void onUpdateLabelsTaskFinished() {
+    runningTasks--;
+    maybeShutdownClient();
+  }
+
+  private void maybeShutdownClient() {
+    if (shouldShutdownClient && runningTasks == 0) {
+      labelProviderClient.shutdown();
+    }
   }
 
   /** Finishes the activity when the up button is pressed on the action bar. */
@@ -157,9 +179,7 @@ public class LabelManagerPackageActivity extends BasePreferencesActivity {
                     label.getId(),
                     /* needToRestoreFocus= */ false,
                     /* pipeline= */ null,
-                    () -> {
-                      new UpdateLabelsTask().execute();
-                    });
+                    LabelManagerPackageActivity.this::startUpdateLabelsTask);
 
             // TODO: Also add intent for deleting the label.
           });
@@ -186,25 +206,40 @@ public class LabelManagerPackageActivity extends BasePreferencesActivity {
 
       final Map<String, Label> labelsMap =
           labelProviderClient.getLabelsForPackage(packageName, locale);
+      if (labelsMap == null) {
+        return null;
+      }
       return new ArrayList<>(labelsMap.values());
     }
 
     @Override
     protected void onPostExecute(List<Label> result) {
-      LabelAdapter labelAdapter = null;
-      if (labelList.getAdapter() instanceof LabelAdapter) {
-        labelAdapter = (LabelAdapter) labelList.getAdapter();
-      }
+      try {
+        if (result == null || isFinishing() || isDestroyed()) {
+          return;
+        }
+        LabelAdapter labelAdapter = null;
+        if (labelList.getAdapter() instanceof LabelAdapter) {
+          labelAdapter = (LabelAdapter) labelList.getAdapter();
+        }
 
-      if (labelAdapter == null) {
-        labelList.setAdapter(
-            new LabelAdapter(
-                LabelManagerPackageActivity.this, R.layout.label_manager_label_row, result));
-      } else {
-        labelAdapter.clear();
-        labelAdapter.addAll(result);
-        labelAdapter.notifyDataSetChanged();
+        if (labelAdapter == null) {
+          labelList.setAdapter(
+              new LabelAdapter(
+                  LabelManagerPackageActivity.this, R.layout.label_manager_label_row, result));
+        } else {
+          labelAdapter.clear();
+          labelAdapter.addAll(result);
+          labelAdapter.notifyDataSetChanged();
+        }
+      } finally {
+        onUpdateLabelsTaskFinished();
       }
+    }
+
+    @Override
+    protected void onCancelled(List<Label> result) {
+      onUpdateLabelsTaskFinished();
     }
   }
 }
